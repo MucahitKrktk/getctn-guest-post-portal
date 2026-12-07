@@ -239,7 +239,7 @@ table.board td{vertical-align:middle}
     <h2>Rules and rejected sites</h2>
     <div class="rules">
       <div class="card"><h3 style="margin-top:0">Rules I follow</h3><ul id="rules"></ul></div>
-      <div class="card"><h3 style="margin-top:0">7 sites rejected, with evidence</h3><div class="rej" id="rejected"></div></div>
+      <div class="card"><h3 style="margin-top:0" id="rej-title"></h3><div class="rej" id="rejected"></div></div>
     </div>
   </section>
 </div></main>
@@ -257,7 +257,7 @@ const usd = v => v == null ? "—" : "USD " + nf.format(v);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const day = (d, opt = {day:"numeric",month:"short"}) => d ? new Date(d + "T00:00:00").toLocaleDateString("en-GB", opt) : "";
 const stageOf = s => STEPS.reduce((n, [k], i) => s.steps?.[k] ? i + 1 : n, 0);
-const statusOf = s => s.steps?.declined ? "Declined" : STAGE[stageOf(s)][0];
+const statusOf = s => s.steps?.declined ? "Dropped" : STAGE[stageOf(s)][0];
 const chip = s => `<span class="chip ${s.steps?.declined ? "c-bad" : STAGE[stageOf(s)][1]}">${esc(statusOf(s))}</span>`;
 const $ = id => document.getElementById(id);
 const TODAY = new Date().toLocaleDateString("en-CA");
@@ -394,7 +394,7 @@ function messages(m) {
     [m.threads.filter(t => /confirmed/i.test(t.outcome)).length, "Terms confirmed in writing"]]
     .map(([b, s]) => `<div class="stat"><b>${b}</b>${s}</div>`).join("");
   const when = t => t.length > 10 ? day(t.slice(0, 10)) + ", " + t.slice(11) : day(t);
-  const tone = o => /confirmed/i.test(o) ? "c-conf" : /replied/i.test(o) ? "c-ready" : "c-wait";
+  const tone = o => /dropped|declined/i.test(o) ? "c-bad" : /confirmed/i.test(o) ? "c-conf" : /replied/i.test(o) ? "c-ready" : "c-wait";
   $("threads").innerHTML = m.threads.map(t => `<div class="card thread">
     <div class="thread-head"><h3>${esc(t.site)}</h3><span class="chip ${tone(t.outcome)}">${esc(t.outcome)}</span></div>
     <ol class="msgs">${t.messages.map(x => `<li class="${x.dir}">
@@ -414,6 +414,7 @@ function render() {
   header(p, messages(opt("data/messages.json", {threads: []}))); board(p); budget(p); slots(p); timeline(p); articles(p);
   automation(opt("data/finds.json", []), opt("data/crawler_status.json", {}), opt("data/alerts.json", [])); results(p);
   $("rules").innerHTML = p.rules.map(r => `<li>${esc(r)}</li>`).join("");
+  $("rej-title").textContent = p.rejected.length + " sites rejected, with evidence";
   $("rejected").innerHTML = p.rejected.map(r => `<span><b>${esc(r.site)}</b>: ${esc(r.reason)}</span>`).join("");
 }
 
