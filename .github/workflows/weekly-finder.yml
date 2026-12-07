@@ -1,0 +1,33 @@
+name: Weekly site finder
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VAULT_PASSWORD: ${{ secrets.VAULT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s crawler
+      - run: python -m unittest discover -s tools
+      - run: python tools/vault.py open
+      - run: python crawler/find_sites.py
+      - run: python tools/vault.py seal
+      - name: Save new finds
+        run: |
+          git config user.name "weekly-finder"
+          git config user.email "actions@users.noreply.github.com"
+          git add vault.json
+          git diff --cached --quiet || git commit -m "Weekly finds $(date +%F)"
+          git push
